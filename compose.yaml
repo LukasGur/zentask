@@ -2,7 +2,9 @@
 #
 #   API          http://localhost:8080/api
 #   API docs     http://localhost:8081      (Swagger UI over openapi/openapi.yaml)
-#   PostgreSQL   localhost:5432             (user, password and database: zentask)
+#
+# If a port is taken, set API_PORT or DOCS_PORT, for example:
+#   API_PORT=9080 docker compose up     and     API_PORT=9080 npm start
 #
 # The credentials below are for local use only.
 
@@ -15,8 +17,8 @@ services:
       POSTGRES_USER: zentask
       POSTGRES_PASSWORD: zentask
       POSTGRES_DB: zentask
-    ports:
-      - '5432:5432'
+    # No published port: only the api service talks to the database.
+    # To look inside: docker compose exec db psql -U zentask
     volumes:
       - db-data:/var/lib/postgresql
     healthcheck:
@@ -37,7 +39,7 @@ services:
       TODO_KEY_PREFIX: ${TODO_KEY_PREFIX:-ZEN}
       TODO_KEY_DIGITS: ${TODO_KEY_DIGITS:-5}
     ports:
-      - '8080:8080'
+      - '${API_PORT:-8080}:8080'
     depends_on:
       db:
         condition: service_healthy
@@ -49,7 +51,7 @@ services:
       # Read-only docs: the API uses a same-site session cookie, so "Try it out" from another port cannot log in.
       SUPPORTED_SUBMIT_METHODS: '[]'
     ports:
-      - '8081:8080'
+      - '${DOCS_PORT:-8081}:8080'
     volumes:
       - ./openapi/openapi.yaml:/spec/openapi.yaml:ro
 

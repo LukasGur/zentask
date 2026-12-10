@@ -14,9 +14,9 @@ export default defineConfig({
     strictPort: true,
     // The browser talks only to this origin. Vite forwards /api to the backend
     // from `docker compose up`, so the session cookie is same-origin and the
-    // API needs no CORS.
+    // API needs no CORS. API_PORT matches the variable of compose.yaml.
     proxy: {
-      '/api': 'http://localhost:8080',
+      '/api': `http://localhost:${process.env.API_PORT ?? 8080}`,
     },
   },
   build: {
