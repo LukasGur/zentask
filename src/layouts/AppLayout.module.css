@@ -1,0 +1,38 @@
+.layout {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 0 16px 48px;
+}
+
+.topBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 24px 0;
+}
+
+.user {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 4px 8px 4px 4px;
+  border: 0;
+  border-radius: var(--radius-button);
+  background: none;
+  font-size: var(--font-size-text-small);
+  font-weight: var(--font-weight-text-alternative);
+}
+
+.user:hover,
+.user[aria-expanded='true'] {
+  background: var(--color-fill-gray-hover);
+}
+
+.username {
+  overflow: hidden;
+  max-width: 160px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

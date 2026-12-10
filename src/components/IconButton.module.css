@@ -1,0 +1,30 @@
+.iconButton {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-text-secondary);
+}
+
+.plain {
+  border-radius: 6px;
+}
+
+.plain:hover,
+.plain[aria-expanded='true'] {
+  background: var(--color-fill-gray);
+}
+
+.filled {
+  border-radius: 50%;
+  background: var(--color-fill-gray);
+  color: var(--color-text-primary);
+}
+
+.filled:hover {
+  background: var(--color-fill-gray-hover);
+}

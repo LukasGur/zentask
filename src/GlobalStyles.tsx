@@ -1,70 +1,105 @@
 /**
  * GlobalStyle
  *
- * Plain CSS reset and base styles, rendered once as a <style> element.
+ * Design tokens as CSS custom properties, a small reset and base styles,
+ * rendered once as a <style> element.
  */
-import {colors, fontFamily} from './theme/tokens';
+import {colors, fontFamily, fontSizes, fontWeights, radii} from './theme/tokens';
+import {toCssDeclarations, toCssVariables} from './utils/cssVariables';
+
+const tokenVariables = toCssDeclarations({
+  ...toCssVariables('color', colors),
+  ...toCssVariables('fontSize', fontSizes),
+  ...toCssVariables('fontWeight', fontWeights),
+  ...toCssVariables('radius', radii),
+  ...toCssVariables('fontFamily', fontFamily),
+});
 
 const css = `
-  html, body, div, span, applet, object, iframe,
-   h1, h2, h3, h4, h5, h6, p, blockquote, pre,
-   a, abbr, acronym, address, big, cite, code,
-   del, dfn, em, img, ins, kbd, q, s, samp,
-   small, strike, strong, sub, sup, tt, var,
-   b, u, i, center,
-   dl, dt, dd, ol, ul, li,
-   fieldset, form, label, legend,
-   table, caption, tbody, tfoot, thead, tr, th, td,
-   article, aside, canvas, details, embed,
-   figure, figcaption, footer, header, hgroup,
-   menu, nav, output, ruby, section, summary,
-   time, mark, audio, video {
-     margin: 0;
-     padding: 0;
-     border: 0;
-     font-size: 100%;
-     font: inherit;
-     vertical-align: baseline;
-     background-color: ${colors.fill.gray};
-     color: ${colors.text.primary};
-   }
-   html, body, #root{
-    height: 100%;
+  :root {
+    ${tokenVariables}
+
+    /* Values the prototype uses that are not in tokens.ts. */
+    --font-family-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    --font-size-caption: 12px;
+    --radius-card: 16px;
+    --radius-control: 4px;
+    --radius-menu: 8px;
+    --shadow-card: 0 1px 2px rgba(0, 17, 65, 0.05);
+    --shadow-popup: 0 4px 16px rgba(0, 17, 65, 0.18);
   }
 
-   a {
-     text-decoration: none;
-   }
-   /* HTML5 display-role reset for older browsers */
-   article, aside, details, figcaption, figure,
-   footer, header, hgroup, menu, nav, section {
-     display: block;
-   }
-   ol, ul {
-     list-style: none;
-   }
-   blockquote, q {
-     quotes: none;
-   }
-   blockquote:before, blockquote:after,
-   q:before, q:after {
-     content: '';
-     content: none;
-   }
-   table {
-     border-collapse: collapse;
-     border-spacing: 0;
-   }
+  *, *::before, *::after {
+    box-sizing: border-box;
+  }
 
-   body {
-     line-height: 1;
-     margin: 0;
-     padding: 0;
-     font-family: ${fontFamily};
-     font-size: 16px;
-     height: 100%;
-   }
- `;
+  html, body, #root {
+    min-height: 100%;
+  }
+
+  body {
+    margin: 0;
+    background: var(--color-fill-gray);
+    color: var(--color-text-primary);
+    font-family: var(--font-family);
+    font-size: var(--font-size-text-base);
+    font-weight: var(--font-weight-text-base);
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  h1, h2, h3, p, ul, ol {
+    margin: 0;
+    padding: 0;
+  }
+
+  ul, ol {
+    list-style: none;
+  }
+
+  a {
+    color: inherit;
+    text-decoration: none;
+  }
+
+  button, input, textarea {
+    font: inherit;
+    color: inherit;
+  }
+
+  button {
+    cursor: pointer;
+  }
+
+  button:disabled {
+    cursor: default;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-border-brand);
+    outline-offset: 2px;
+  }
+
+  .visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+`;
 
 export default function GlobalStyle() {
   return <style>{css}</style>;

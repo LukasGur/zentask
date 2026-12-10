@@ -1,0 +1,74 @@
+.item {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin: 0 -8px;
+  padding: 12px 8px;
+  border-radius: var(--radius-menu);
+}
+
+.item:hover {
+  background: rgba(241, 242, 246, 0.6);
+}
+
+/* Above the stretched link, so the checkbox and the menu stay clickable. */
+.raised {
+  position: relative;
+  z-index: 1;
+}
+
+.item > .raised:first-child {
+  margin-top: 2px;
+}
+
+.body {
+  flex: 1;
+  min-width: 0;
+}
+
+.title {
+  font-size: var(--font-size-text-small);
+  font-weight: var(--font-weight-text-alternative);
+  overflow-wrap: anywhere;
+}
+
+.title::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-menu);
+}
+
+.title:focus-visible {
+  outline: none;
+}
+
+.title:focus-visible::after {
+  outline: 2px solid var(--color-border-brand);
+}
+
+.done .title {
+  color: var(--color-text-tertiary);
+}
+
+.key {
+  margin-left: 8px;
+  font-family: var(--font-family-mono);
+  font-size: 11px;
+  color: var(--color-text-tertiary);
+  white-space: nowrap;
+}
+
+/* The list shows a preview. The detail page shows the full text. */
+.description {
+  display: -webkit-box;
+  overflow: hidden;
+  margin-top: 2px;
+  font-size: var(--font-size-caption);
+  color: var(--color-text-tertiary);
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}

@@ -1,0 +1,42 @@
+.root {
+  position: relative;
+  display: inline-flex;
+}
+
+/* An open menu must cover the rows below it, whatever they stack. */
+.root:has(> [aria-expanded='true']) {
+  z-index: 10;
+}
+
+.menu {
+  position: absolute;
+  top: calc(100% + 4px);
+  right: 0;
+  z-index: 10;
+  min-width: 170px;
+  padding: 4px;
+  border-radius: var(--radius-menu);
+  background: var(--color-fill-white);
+  box-shadow: var(--shadow-popup);
+}
+
+.item {
+  display: block;
+  width: 100%;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  font-size: var(--font-size-text-small);
+  text-align: left;
+  white-space: nowrap;
+}
+
+.item:hover,
+.item:focus-visible {
+  background: var(--color-fill-gray);
+}
+
+.danger {
+  color: var(--color-text-danger);
+}

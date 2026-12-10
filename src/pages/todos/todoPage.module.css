@@ -1,0 +1,77 @@
+/* Shared by the detail page and the form page of one todo. */
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 24px;
+}
+
+.title {
+  min-width: 0;
+  font-size: var(--font-size-heading-3);
+  font-weight: var(--font-weight-heading-1);
+  overflow-wrap: anywhere;
+}
+
+.key {
+  font-family: var(--font-family-mono);
+  font-size: 11px;
+  color: var(--color-text-tertiary);
+  white-space: nowrap;
+}
+
+.description {
+  margin-bottom: 24px;
+  font-size: var(--font-size-text-small);
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.muted {
+  margin-top: 8px;
+  font-size: var(--font-size-text-small);
+  color: var(--color-text-tertiary);
+}
+
+.description.muted {
+  margin-top: 0;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-top: 24px;
+}
+
+.description + .actions {
+  margin-top: 0;
+}
+
+.formActions {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 8px;
+}
+
+.formError {
+  margin-bottom: 16px;
+}
+
+.loading {
+  display: grid;
+  gap: 16px;
+}
+
+@media (max-width: 480px) {
+  .formActions {
+    flex-direction: column-reverse;
+  }
+
+  .actions > * {
+    width: 100%;
+  }
+}

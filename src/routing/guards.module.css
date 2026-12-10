@@ -1,0 +1,7 @@
+.status {
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
+  padding: 24px;
+  color: var(--color-fill-brand);
+}

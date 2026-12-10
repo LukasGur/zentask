@@ -1,0 +1,11 @@
+.layout {
+  max-width: 472px;
+  margin: 0 auto;
+  padding: 40px 16px 48px;
+}
+
+.logo {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 24px;
+}

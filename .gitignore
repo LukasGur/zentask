@@ -51,3 +51,7 @@ Thumbs.db
 *.generated.ts
 *.generated.tsx
 dev--*generated*
+
+# Playwright
+/test-results
+/playwright-report

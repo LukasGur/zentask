@@ -1,0 +1,56 @@
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px 20px;
+  border: 0;
+  border-radius: var(--radius-button);
+  font-size: var(--font-size-text-small);
+  font-weight: var(--font-weight-text-alternative);
+  line-height: 1.5;
+  white-space: nowrap;
+  transition: background-color 0.15s;
+}
+
+.block {
+  width: 100%;
+}
+
+.primary {
+  background: var(--color-fill-brand);
+  color: var(--color-text-white);
+}
+
+.primary:hover {
+  background: var(--color-fill-brand-hover);
+}
+
+.secondary {
+  background: var(--color-fill-gray);
+  color: var(--color-text-primary);
+}
+
+.danger {
+  background: var(--color-fill-gray);
+  color: var(--color-text-danger);
+}
+
+.secondary:hover,
+.danger:hover {
+  background: var(--color-fill-gray-hover);
+}
+
+.text {
+  padding: 10px 8px;
+  background: none;
+  color: var(--color-text-primary);
+}
+
+.text:hover {
+  background: var(--color-fill-gray);
+}
+
+.button[aria-busy='true'] {
+  opacity: 0.75;
+}

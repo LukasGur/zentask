@@ -47,3 +47,13 @@ Thumbs.db
 .eslintcache
 /.eslintcache
 prototype
+
+# PHP backend: checked by php-cs-fixer and PHPStan (see backend/composer.json)
+backend
+
+# Generated from openapi/openapi.yaml by `npm run api:types`
+src/api/schema.d.ts
+
+# Playwright output
+test-results
+playwright-report

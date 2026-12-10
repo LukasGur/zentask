@@ -1,0 +1,31 @@
+.title {
+  font-size: var(--font-size-heading-3);
+  font-weight: var(--font-weight-heading-1);
+  overflow-wrap: anywhere;
+}
+
+.intro {
+  margin: 8px 0 24px;
+  font-size: var(--font-size-text-small);
+  color: var(--color-text-secondary);
+}
+
+.formError {
+  margin-bottom: 16px;
+}
+
+.switch {
+  margin-top: 16px;
+  font-size: var(--font-size-text-small);
+  color: var(--color-text-secondary);
+  text-align: center;
+}
+
+.switch a {
+  color: var(--color-fill-brand);
+  font-weight: var(--font-weight-text-alternative);
+}
+
+.switch a:hover {
+  text-decoration: underline;
+}
