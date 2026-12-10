@@ -80,6 +80,12 @@ const css = `
     outline-offset: 2px;
   }
 
+  /* Elements that only scripts focus (page content after a navigation). */
+  main[tabindex='-1']:focus,
+  h1[tabindex='-1']:focus {
+    outline: none;
+  }
+
   .visually-hidden {
     position: absolute;
     width: 1px;

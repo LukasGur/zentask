@@ -1,18 +1,19 @@
-import {useRef, useState, type FormEvent} from 'react';
+import {useState, type FormEvent} from 'react';
 import {Helmet} from 'react-helmet-async';
 import {useTranslation} from 'react-i18next';
 import {Link} from 'react-router';
 import {useLoginMutation, useRegisterMutation} from '../../api/api';
-import {getErrorMessageKey, getFieldErrors} from '../../api/errors';
 import {Alert} from '../../components/Alert';
 import {Button} from '../../components/Button';
 import {PasswordField} from '../../components/PasswordField';
 import {TextField} from '../../components/TextField';
+import {useFormErrors} from '../../hooks/useFormErrors';
 import {validateCredentials} from '../../utils/validation';
 import styles from './AuthPage.module.css';
 
 type Mode = 'login' | 'register';
-type FieldErrors = {username?: string; password?: string};
+
+const FIELDS = ['username', 'password'] as const;
 
 /**
  * The login page and the register page. They share the layout and the two
@@ -29,45 +30,19 @@ export function AuthPage({mode}: {mode: Mode}) {
 
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
-  const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
-  const [formError, setFormError] = useState<string | null>(null);
-  const usernameRef = useRef<HTMLInputElement>(null);
-  const passwordRef = useRef<HTMLInputElement>(null);
-
-  const showFieldErrors = (errors: FieldErrors) => {
-    setFieldErrors(errors);
-    // Move focus to the first problem, so keyboard and screen reader users land on it.
-    if (errors.username) {
-      usernameRef.current?.focus();
-    } else if (errors.password) {
-      passwordRef.current?.focus();
-    }
-  };
+  const errors = useFormErrors(FIELDS);
 
   const onSubmit = async (event: FormEvent) => {
     event.preventDefault();
-    setFormError(null);
 
-    const invalid = validateCredentials({username, password}, mode);
-    if (invalid.username || invalid.password) {
-      showFieldErrors({
-        username: invalid.username && t(invalid.username),
-        password: invalid.password && t(invalid.password),
-      });
+    if (isLoading || !errors.validate(validateCredentials({username, password}, mode))) {
       return;
     }
 
     try {
       await submit({username: username.trim(), password}).unwrap();
     } catch (error) {
-      const serverFieldErrors = getFieldErrors(error);
-
-      if (serverFieldErrors.username || serverFieldErrors.password) {
-        showFieldErrors(serverFieldErrors);
-      } else {
-        setFieldErrors({});
-        setFormError(t(getErrorMessageKey(error)));
-      }
+      errors.showRequestError(error);
     }
   };
 
@@ -83,13 +58,13 @@ export function AuthPage({mode}: {mode: Mode}) {
       <p className={styles.intro}>{t(`auth.${mode}.intro`)}</p>
 
       <form onSubmit={onSubmit} noValidate>
-        {formError && (
+        {errors.formError && (
           <div className={styles.formError}>
-            <Alert>{formError}</Alert>
+            <Alert>{errors.formError}</Alert>
           </div>
         )}
         <TextField
-          ref={usernameRef}
+          {...errors.field('username')}
           label={t('field.username')}
           required
           name="username"
@@ -98,18 +73,16 @@ export function AuthPage({mode}: {mode: Mode}) {
           spellCheck={false}
           maxLength={32}
           value={username}
-          error={fieldErrors.username}
           onChange={(event) => setUsername(event.target.value)}
         />
         <PasswordField
-          ref={passwordRef}
+          {...errors.field('password')}
           label={t('field.password')}
           required
           name="password"
           autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
           maxLength={128}
           value={password}
-          error={fieldErrors.password}
           onChange={(event) => setPassword(event.target.value)}
         />
         <Button type="submit" block icon="forward" loading={isLoading}>

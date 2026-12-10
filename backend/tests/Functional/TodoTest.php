@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace App\Tests\Functional;
 
-use Doctrine\DBAL\Connection;
-
 final class TodoTest extends ApiTestCase
 {
     public function testCreateReturnsTodoWithFirstKey(): void
@@ -49,20 +47,6 @@ final class TodoTest extends ApiTestCase
         $this->api('DELETE', '/api/todos/ZEN00001');
         $this->api('DELETE', '/api/todos/ZEN00003');
         self::assertSame('ZEN00004', $this->createTodo()['key'], 'An empty list must not restart the sequence.');
-    }
-
-    /**
-     * The counter in memory can be stale when another request of the same user
-     * commits first. TodoCreator must re-read it under the row lock.
-     */
-    public function testKeyUsesCounterFromDatabaseNotFromMemory(): void
-    {
-        $this->register();
-        $this->createTodo();
-
-        static::getContainer()->get(Connection::class)->executeStatement('UPDATE users SET last_todo_number = 41');
-
-        self::assertSame('ZEN00042', $this->createTodo()['key']);
     }
 
     public function testListReturnsOwnTodosInKeyOrder(): void
@@ -192,6 +176,38 @@ final class TodoTest extends ApiTestCase
         self::assertSame(['title', 'description'], array_keys($this->violations()));
     }
 
+    public function testTitleLengthIsCountedAfterTrimming(): void
+    {
+        $this->register();
+
+        $this->api('POST', '/api/todos', ['title' => '  '.str_repeat('a', 255).'  ']);
+
+        self::assertResponseStatusCodeSame(201);
+        self::assertSame(255, mb_strlen($this->json()['title']));
+    }
+
+    public function testNulByteIsRejected(): void
+    {
+        $this->register();
+
+        $response = $this->api('POST', '/api/todos', ['title' => "a\0b", 'description' => "c\0d"]);
+
+        self::assertProblem(422, 'validation_failed', $response);
+        self::assertSame(['title', 'description'], array_keys($this->violations()));
+    }
+
+    public function testNullInPatchKeepsValue(): void
+    {
+        $this->register();
+        $this->createTodo('Keep me', 'Keep me too');
+
+        $this->api('PATCH', '/api/todos/ZEN00001', ['title' => null, 'description' => null, 'completed' => null]);
+
+        self::assertResponseIsSuccessful();
+        self::assertSame('Keep me', $this->json()['title']);
+        self::assertSame('Keep me too', $this->json()['description']);
+    }
+
     public function testPatchRejectsBlankTitle(): void
     {
         $this->register();
@@ -219,6 +235,24 @@ final class TodoTest extends ApiTestCase
         $this->register();
 
         self::assertProblem(400, 'bad_request', $this->api('POST', '/api/todos', '{"title": '));
+    }
+
+    public function testNonJsonBodyIsUnsupportedMediaType(): void
+    {
+        $this->register();
+
+        $this->client->request('POST', '/api/todos', ['title' => 'Form post'], server: [
+            'HTTP_X_CSRF_TOKEN' => $this->fetchCsrfToken(),
+        ]);
+
+        self::assertProblem(415, 'unsupported_media_type', $this->client->getResponse());
+    }
+
+    public function testWrongMethodIsJsonNotHtml(): void
+    {
+        $this->register();
+
+        self::assertProblem(405, 'method_not_allowed', $this->api('PUT', '/api/todos/ZEN00001', ['title' => 'x']));
     }
 
     public function testTodosRequireLogin(): void

@@ -36,13 +36,15 @@ const MESSAGE_KEYS: Partial<Record<Problem['code'], string>> = {
   invalid_credentials: 'error.invalidCredentials',
   too_many_attempts: 'error.tooManyAttempts',
   unauthenticated: 'error.unauthenticated',
+  csrf_token_invalid: 'error.sessionChanged',
   not_found: 'error.notFound',
   validation_failed: 'error.validation',
 };
 
 /**
  * Translation key of the message to show for a failed request. Unknown
- * errors and network failures get a generic message, never a raw server text.
+ * errors and network failures get a generic message. (Field messages of a 422
+ * are the one server text the UI shows as it is, see getFieldErrors.)
  */
 export function getErrorMessageKey(error: unknown): string {
   const problem = getProblem(error);

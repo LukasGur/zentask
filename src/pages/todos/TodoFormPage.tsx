@@ -1,14 +1,14 @@
-import {useRef, useState, type FormEvent} from 'react';
+import {useState, type FormEvent} from 'react';
 import {Helmet} from 'react-helmet-async';
 import {useTranslation} from 'react-i18next';
 import {useNavigate} from 'react-router';
 import {useCreateTodoMutation, useUpdateTodoMutation, type Todo} from '../../api/api';
-import {getErrorMessageKey, getFieldErrors} from '../../api/errors';
 import {Alert} from '../../components/Alert';
 import {Button, ButtonLink} from '../../components/Button';
 import {Card} from '../../components/Card';
 import {IconLink} from '../../components/IconButton';
 import {TextField} from '../../components/TextField';
+import {useFormErrors} from '../../hooks/useFormErrors';
 import {validateTodo} from '../../utils/validation';
 import {LoadedTodo} from './LoadedTodo';
 import styles from './todoPage.module.css';
@@ -16,6 +16,8 @@ import styles from './todoPage.module.css';
 // The same limits as backend/src/Dto/CreateTodoRequest.php.
 const TITLE_MAX_LENGTH = 255;
 const DESCRIPTION_MAX_LENGTH = 5000;
+
+const FIELDS = ['title', 'description'] as const;
 
 export function NewTodoPage() {
   return <TodoForm />;
@@ -37,27 +39,12 @@ function TodoForm({todo}: {todo?: Todo}) {
 
   const [title, setTitle] = useState(todo?.title ?? '');
   const [description, setDescription] = useState(todo?.description ?? '');
-  const [fieldErrors, setFieldErrors] = useState<{title?: string; description?: string}>({});
-  const [formError, setFormError] = useState<string | null>(null);
-  const titleRef = useRef<HTMLInputElement>(null);
-  const descriptionRef = useRef<HTMLTextAreaElement>(null);
-
-  const showFieldErrors = (errors: {title?: string; description?: string}) => {
-    setFieldErrors(errors);
-    if (errors.title) {
-      titleRef.current?.focus();
-    } else if (errors.description) {
-      descriptionRef.current?.focus();
-    }
-  };
+  const errors = useFormErrors(FIELDS);
 
   const onSubmit = async (event: FormEvent) => {
     event.preventDefault();
-    setFormError(null);
 
-    const invalid = validateTodo({title});
-    if (invalid.title) {
-      showFieldErrors({title: t(invalid.title)});
+    if (isSaving || !errors.validate(validateTodo({title}))) {
       return;
     }
 
@@ -69,14 +56,7 @@ function TodoForm({todo}: {todo?: Todo}) {
       }
       navigate('/');
     } catch (error) {
-      const serverFieldErrors = getFieldErrors(error);
-
-      if (serverFieldErrors.title || serverFieldErrors.description) {
-        showFieldErrors(serverFieldErrors);
-      } else {
-        setFieldErrors({});
-        setFormError(t(getErrorMessageKey(error)));
-      }
+      errors.showRequestError(error);
     }
   };
 
@@ -93,30 +73,28 @@ function TodoForm({todo}: {todo?: Todo}) {
       </div>
 
       <form onSubmit={onSubmit} noValidate>
-        {formError && (
+        {errors.formError && (
           <div className={styles.formError}>
-            <Alert>{formError}</Alert>
+            <Alert>{errors.formError}</Alert>
           </div>
         )}
         <TextField
-          ref={titleRef}
+          {...errors.field('title')}
           label={t('field.taskName')}
           required
           name="title"
           maxLength={TITLE_MAX_LENGTH}
           autoFocus={!todo}
           value={title}
-          error={fieldErrors.title}
           onChange={(event) => setTitle(event.target.value)}
         />
         <TextField
-          ref={descriptionRef}
+          {...errors.field('description')}
           multiline
           label={t('field.description')}
           name="description"
           maxLength={DESCRIPTION_MAX_LENGTH}
           value={description}
-          error={fieldErrors.description}
           onChange={(event) => setDescription(event.target.value)}
         />
         <div className={styles.formActions}>

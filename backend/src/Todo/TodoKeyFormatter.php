@@ -20,8 +20,10 @@ final readonly class TodoKeyFormatter
         #[Autowire(param: 'app.todo_key.digits')]
         private int $digits,
     ) {
-        if (1 !== preg_match('/^[A-Z][A-Z0-9]{0,9}$/', $prefix)) {
-            throw new \InvalidArgumentException(\sprintf('Todo key prefix must be 1 to 10 upper-case letters or digits and start with a letter, "%s" given.', $prefix));
+        // Letters only. With a digit in the prefix, a later prefix change could produce a key that
+        // already exists ("A1" + "1" and "A" + "11" are both "A11").
+        if (1 !== preg_match('/^[A-Z]{1,10}$/', $prefix)) {
+            throw new \InvalidArgumentException(\sprintf('Todo key prefix must be 1 to 10 upper-case letters, "%s" given.', $prefix));
         }
 
         if ($digits < 1 || $digits > 12) {

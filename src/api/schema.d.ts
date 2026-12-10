@@ -207,11 +207,12 @@ export interface components {
             title: string;
             description?: string | null;
         };
+        /** @description A field that is missing or `null` keeps its current value. */
         UpdateTodoRequest: {
-            title?: string;
+            title?: string | null;
             /** @description An empty string removes the description. */
-            description?: string;
-            completed?: boolean;
+            description?: string | null;
+            completed?: boolean | null;
         };
         Problem: {
             /** @example about:blank */
@@ -224,7 +225,7 @@ export interface components {
              * @description Stable machine-readable name of the error.
              * @enum {string}
              */
-            code: "validation_failed" | "bad_request" | "unauthenticated" | "invalid_credentials" | "too_many_attempts" | "csrf_token_invalid" | "forbidden" | "not_found" | "method_not_allowed" | "internal_error";
+            code: "validation_failed" | "bad_request" | "unsupported_media_type" | "unauthenticated" | "invalid_credentials" | "too_many_attempts" | "csrf_token_invalid" | "forbidden" | "not_found" | "method_not_allowed" | "internal_error";
             /** @description Explanation for a person. */
             detail: string;
             /** @description Invalid fields. Present on 422 responses. */
@@ -238,8 +239,17 @@ export interface components {
         };
     };
     responses: {
-        /** @description The body is not valid JSON or has the wrong content type (`code: bad_request`). */
+        /** @description The body is not valid JSON (`code: bad_request`). */
         BadRequest: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/problem+json": components["schemas"]["Problem"];
+            };
+        };
+        /** @description The body is not sent as `application/json` (`code: unsupported_media_type`). */
+        UnsupportedMediaType: {
             headers: {
                 [name: string]: unknown;
             };
@@ -338,6 +348,7 @@ export interface operations {
             };
             400: components["responses"]["BadRequest"];
             403: components["responses"]["Forbidden"];
+            415: components["responses"]["UnsupportedMediaType"];
             /** @description Invalid username or password, or the username is already taken. */
             422: {
                 headers: {
@@ -382,6 +393,7 @@ export interface operations {
                 };
             };
             403: components["responses"]["Forbidden"];
+            415: components["responses"]["UnsupportedMediaType"];
             /** @description Too many failed attempts (`code: too_many_attempts`). Wait a minute. */
             429: {
                 headers: {
@@ -481,6 +493,7 @@ export interface operations {
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
+            415: components["responses"]["UnsupportedMediaType"];
             422: components["responses"]["ValidationFailed"];
         };
     };
@@ -562,6 +575,7 @@ export interface operations {
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            415: components["responses"]["UnsupportedMediaType"];
             422: components["responses"]["ValidationFailed"];
         };
     };

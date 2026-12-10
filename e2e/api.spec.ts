@@ -1,5 +1,5 @@
 import {expect, test} from '@playwright/test';
-import {csrfToken, registerViaApi} from './helpers';
+import {csrfToken, loginViaApi, registerViaApi} from './helpers';
 
 /**
  * Checks against the running server that unit tests cannot make: real cookie
@@ -27,27 +27,45 @@ test('a state-changing request without the CSRF token is refused', async ({reque
 });
 
 test('parallel creates of one user never produce a duplicate or a gap in the keys', async ({
-  request,
+  playwright,
+  baseURL,
 }) => {
-  await registerViaApi(request);
-  const token = await csrfToken(request);
-  const count = 25;
+  // PHP handles the requests of one session one after another (the session file is locked),
+  // so a real race needs the same user logged in from several browsers. Five sessions send
+  // five creates each, all at once.
+  const sessionCount = 5;
+  const createsPerSession = 5;
+  const total = sessionCount * createsPerSession;
+
+  const first = await playwright.request.newContext({baseURL});
+  const username = await registerViaApi(first);
+  const sessions = [first];
+  for (let index = 1; index < sessionCount; index++) {
+    const session = await playwright.request.newContext({baseURL});
+    await loginViaApi(session, username);
+    sessions.push(session);
+  }
+  const tokens = await Promise.all(sessions.map(csrfToken));
 
   const responses = await Promise.all(
-    Array.from({length: count}, (_, index) =>
-      request.post('/api/todos', {
-        headers: {'X-CSRF-Token': token},
-        data: {title: `Parallel ${index}`},
-      })
+    sessions.flatMap((session, sessionIndex) =>
+      Array.from({length: createsPerSession}, (_, index) =>
+        session.post('/api/todos', {
+          headers: {'X-CSRF-Token': tokens[sessionIndex]},
+          data: {title: `Parallel ${sessionIndex}.${index}`},
+        })
+      )
     )
   );
 
-  expect(responses.map((response) => response.status())).toEqual(Array(count).fill(201));
+  expect(responses.map((response) => response.status())).toEqual(Array(total).fill(201));
 
   const keys = await Promise.all(responses.map(async (response) => (await response.json()).key));
   const expected = Array.from(
-    {length: count},
+    {length: total},
     (_, index) => `ZEN${String(index + 1).padStart(5, '0')}`
   );
   expect([...keys].sort()).toEqual(expected);
+
+  await Promise.all(sessions.map((session) => session.dispose()));
 });

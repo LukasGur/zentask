@@ -5,7 +5,8 @@ import {
   type FetchArgs,
   type FetchBaseQueryError,
 } from '@reduxjs/toolkit/query/react';
-import {forgetCsrfToken, getCsrfToken} from './csrf';
+import type {UnknownAction} from '@reduxjs/toolkit';
+import {forgetCsrfToken, getCsrfToken, prefetchCsrfToken} from './csrf';
 import {getProblem} from './errors';
 import type {components} from './schema';
 
@@ -49,11 +50,41 @@ const baseQuery: BaseQueryFn<FetchArgs, unknown, FetchBaseQueryError> = async (
 
   let result = await send();
 
-  // The token is bound to the session. If the session changed behind our back
-  // (expired, or another tab logged in), get the new token and retry once.
+  // The token is bound to the session, so a refused token means the session
+  // changed behind our back: it expired, or another tab logged out or in.
   if (getProblem(result.error)?.code === 'csrf_token_invalid') {
+    // The old token is kept until we know who is logged in. A request that
+    // starts meanwhile is refused too, instead of getting a fresh token of
+    // whoever owns the session now.
+    const me = await rawBaseQuery({url: 'auth/me'}, api, extraOptions);
+
+    if (me.error && me.error.status !== 401) {
+      // We could not find out (server fault, no network). Change nothing.
+      return result;
+    }
+
+    const actualUser = me.error ? null : (me.data as User);
+    const knownUser = zentaskApi.endpoints.getCurrentUser.select()(api.getState() as never).data;
     forgetCsrfToken();
-    result = await send();
+
+    if ((knownUser?.username ?? null) === (actualUser?.username ?? null)) {
+      // Same user (or still nobody): only the token was stale. Retry once.
+      result = await send();
+    } else if (actualUser === null) {
+      // The session expired or another tab logged out: the answer is "log in again".
+      result = {error: me.error as FetchBaseQueryError};
+    } else {
+      // Somebody else owns the session now. Repeating the request would change
+      // THEIR data, so drop everything cached and show the app for who is logged in.
+      // After this request has ended: a reset aborts running requests, and the
+      // caller would get an abort error instead of the reason below.
+      setTimeout(() => {
+        api.dispatch(zentaskApi.util.resetApiState());
+        api.dispatch(setCurrentUser(actualUser));
+      }, 0);
+
+      return result;
+    }
   }
 
   // The session ended while the app was open: show the login page.
@@ -62,7 +93,7 @@ const baseQuery: BaseQueryFn<FetchArgs, unknown, FetchBaseQueryError> = async (
     api.endpoint !== 'login' &&
     api.endpoint !== 'getCurrentUser'
   ) {
-    api.dispatch(zentaskApi.util.upsertQueryData('getCurrentUser', undefined, null));
+    api.dispatch(setCurrentUser(null));
   }
 
   return result;
@@ -81,8 +112,12 @@ export const zentaskApi = createApi({
         if (result.error?.status === 401) {
           return {data: null};
         }
+        if (result.error) {
+          return {error: result.error};
+        }
+        prefetchCsrfToken();
 
-        return result.error ? {error: result.error} : {data: result.data as User};
+        return {data: result.data as User};
       },
     }),
 
@@ -107,7 +142,7 @@ export const zentaskApi = createApi({
         forgetCsrfToken();
         // Drop every cached todo of the user who just left.
         dispatch(zentaskApi.util.resetApiState());
-        dispatch(zentaskApi.util.upsertQueryData('getCurrentUser', undefined, null));
+        dispatch(setCurrentUser(null));
       },
     }),
 
@@ -137,7 +172,7 @@ export const zentaskApi = createApi({
       // Ticking a checkbox must feel instant: show the new state at once and
       // take it back if the server refuses. The refetch above then confirms it.
       async onQueryStarted({key, completed}, {dispatch, queryFulfilled}) {
-        if (completed === undefined) {
+        if (typeof completed !== 'boolean') {
           return;
         }
 
@@ -167,22 +202,31 @@ export const zentaskApi = createApi({
 
     deleteTodo: build.mutation<void, string>({
       query: (key) => ({url: `todos/${encodeURIComponent(key)}`, method: 'DELETE'}),
-      // Only the list: refetching the deleted todo itself would answer 404.
-      invalidatesTags: ['TodoList'],
+      // The todo itself too: without it the deleted todo would stay cached for a
+      // minute and the browser's Back button would show it again.
+      invalidatesTags: (_result, _error, key) => ['TodoList', {type: 'Todo', id: key}],
     }),
   }),
 });
 
+/** Writes the answer of "who is logged in" into the cache, without a request. */
+function setCurrentUser(user: User | null) {
+  return zentaskApi.util.upsertQueryEntries([
+    {endpointName: 'getCurrentUser', arg: undefined, value: user},
+  ]);
+}
+
 /** After login or register: new CSRF token, empty cache, and the user is known without another request. */
 async function startSession(
-  dispatch: (action: any) => unknown,
+  dispatch: (action: UnknownAction) => unknown,
   queryFulfilled: Promise<{data: User}>
 ) {
   try {
     const {data: user} = await queryFulfilled;
     forgetCsrfToken();
+    prefetchCsrfToken();
     dispatch(zentaskApi.util.resetApiState());
-    dispatch(zentaskApi.util.upsertQueryData('getCurrentUser', undefined, user));
+    dispatch(setCurrentUser(user));
   } catch {
     // The page that called the mutation shows the error.
   }

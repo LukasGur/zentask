@@ -206,6 +206,10 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *         services?: list<scalar|Param|null>,
  *     }>,
  * }
+ * @psalm-type LockConfig = Param|bool|string|array{
+ *     enabled?: bool|Param, // Resolved at compile time // Default: true
+ *     resources?: Param|string|array<Param|string|list<mixed>>,
+ * }
  * @psalm-type TypeInfoConfig = bool|array{
  *     enabled?: bool|Param, // Resolved at compile time // Default: true
  *     aliases?: array<scalar|Param|null>,
@@ -340,7 +344,7 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *     property_info?: PropertyInfoConfig,
  *     cache?: CacheConfig,
  *     web_link?: mixed,
- *     lock?: mixed,
+ *     lock?: LockConfig,
  *     semaphore?: mixed,
  *     messenger?: mixed,
  *     scheduler?: mixed,
@@ -1247,6 +1251,7 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *     cache?: CacheConfig,
  *     serializer?: SerializerConfig,
  *     validation?: ValidationConfig,
+ *     lock?: LockConfig,
  *     type_info?: TypeInfoConfig,
  *     property_access?: PropertyAccessConfig,
  *     property_info?: PropertyInfoConfig,
@@ -1264,6 +1269,7 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *         cache?: CacheConfig,
  *         serializer?: SerializerConfig,
  *         validation?: ValidationConfig,
+ *         lock?: LockConfig,
  *         type_info?: TypeInfoConfig,
  *         property_access?: PropertyAccessConfig,
  *         property_info?: PropertyInfoConfig,
@@ -1282,6 +1288,7 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *         cache?: CacheConfig,
  *         serializer?: SerializerConfig,
  *         validation?: ValidationConfig,
+ *         lock?: LockConfig,
  *         type_info?: TypeInfoConfig,
  *         property_access?: PropertyAccessConfig,
  *         property_info?: PropertyInfoConfig,
@@ -1300,6 +1307,7 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *         cache?: CacheConfig,
  *         serializer?: SerializerConfig,
  *         validation?: ValidationConfig,
+ *         lock?: LockConfig,
  *         type_info?: TypeInfoConfig,
  *         property_access?: PropertyAccessConfig,
  *         property_info?: PropertyInfoConfig,

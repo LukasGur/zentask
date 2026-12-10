@@ -7,6 +7,7 @@ import {Logo} from '../components/Logo';
 import {Menu} from '../components/Menu';
 import {useErrorToast} from '../components/Toast';
 import {useCurrentUser} from '../hooks/useCurrentUser';
+import {useFocusOnNavigation} from '../hooks/useFocusOnNavigation';
 import styles from './AppLayout.module.css';
 
 /** Pages of a logged-in user: top bar with the logo and the account menu. */
@@ -15,6 +16,7 @@ export function AppLayout() {
   const user = useCurrentUser();
   const [logout] = useLogoutMutation();
   const showError = useErrorToast();
+  const mainRef = useFocusOnNavigation<HTMLElement>();
 
   const onLogout = async () => {
     try {
@@ -32,7 +34,7 @@ export function AppLayout() {
           <Logo />
         </Link>
         <Menu
-          label={t('nav.userMenu')}
+          label={t('nav.userMenu', {name: user.username})}
           triggerClassName={styles.user}
           trigger={
             <>
@@ -43,7 +45,7 @@ export function AppLayout() {
           items={[{label: t('nav.logout'), onSelect: onLogout}]}
         />
       </header>
-      <main>
+      <main ref={mainRef} tabIndex={-1}>
         <Outlet />
       </main>
     </div>

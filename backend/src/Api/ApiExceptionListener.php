@@ -25,11 +25,13 @@ final readonly class ApiExceptionListener
         Response::HTTP_FORBIDDEN => Problem::FORBIDDEN,
         Response::HTTP_NOT_FOUND => Problem::NOT_FOUND,
         Response::HTTP_METHOD_NOT_ALLOWED => Problem::METHOD_NOT_ALLOWED,
-        Response::HTTP_UNSUPPORTED_MEDIA_TYPE => Problem::BAD_REQUEST,
+        Response::HTTP_UNSUPPORTED_MEDIA_TYPE => Problem::UNSUPPORTED_MEDIA_TYPE,
         Response::HTTP_UNPROCESSABLE_ENTITY => Problem::VALIDATION_FAILED,
     ];
 
-    #[AsEventListener]
+    // Priority -1: after the kernel logged the exception (priority 0). Setting a response stops
+    // the event, so a listener that ran earlier would silence the log.
+    #[AsEventListener(priority: -1)]
     public function onKernelException(ExceptionEvent $event): void
     {
         if (!str_starts_with($event->getRequest()->getPathInfo(), '/api')) {
@@ -39,7 +41,7 @@ final readonly class ApiExceptionListener
         $exception = $event->getThrowable();
 
         if (!$exception instanceof HttpExceptionInterface) {
-            // The kernel has already logged the exception. The client gets no internals.
+            // The exception is in the log. The client gets no internals.
             $event->setResponse(Problem::response(
                 Response::HTTP_INTERNAL_SERVER_ERROR,
                 Problem::INTERNAL_ERROR,

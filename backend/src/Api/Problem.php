@@ -23,6 +23,7 @@ final class Problem
     public const string FORBIDDEN = 'forbidden';
     public const string NOT_FOUND = 'not_found';
     public const string METHOD_NOT_ALLOWED = 'method_not_allowed';
+    public const string UNSUPPORTED_MEDIA_TYPE = 'unsupported_media_type';
     public const string INTERNAL_ERROR = 'internal_error';
 
     /**

@@ -23,7 +23,7 @@ final class LoginFailureHandler implements AuthenticationFailureHandlerInterface
             );
         }
 
-        // One message for "unknown user" and "wrong password", so the API does not reveal which usernames exist.
+        // One answer for "unknown user" and "wrong password": the login response does not say which one it was.
         return Problem::response(Response::HTTP_UNAUTHORIZED, Problem::INVALID_CREDENTIALS, 'Wrong username or password.');
     }
 }

@@ -45,7 +45,7 @@ function TodoDetail({todo}: {todo: Todo}) {
         <ButtonLink to="edit" icon="forward">
           {t('todo.edit')}
         </ButtonLink>
-        <Button variant="text" aria-pressed={todo.completed} onClick={toggleCompleted}>
+        <Button variant="text" onClick={toggleCompleted}>
           <CheckMark checked={todo.completed} />
           {t(todo.completed ? 'todo.markIncomplete' : 'todo.markCompleted')}
         </Button>

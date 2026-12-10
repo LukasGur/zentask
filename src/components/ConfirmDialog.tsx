@@ -18,8 +18,8 @@ type ConfirmDialogProps = {
  * Asks before an action that cannot be undone.
  *
  * Built on the native <dialog>: the browser traps focus inside, closes on
- * Escape and puts focus back where it was. Focus starts on Cancel, so a stray
- * Enter does not delete anything.
+ * Escape and puts focus back where it was. showModal() focuses the first
+ * button, which is Cancel, so a stray Enter does not delete anything.
  */
 export function ConfirmDialog({
   open,
@@ -34,6 +34,13 @@ export function ConfirmDialog({
   const dialogRef = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   const messageId = useId();
+
+  // Once the action runs it cannot be taken back, so "cancel" would be a lie.
+  const cancel = () => {
+    if (!loading) {
+      onCancel();
+    }
+  };
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -54,12 +61,12 @@ export function ConfirmDialog({
       onCancel={(event) => {
         // Escape. React state stays the owner of "open".
         event.preventDefault();
-        onCancel();
+        cancel();
       }}
       onClick={(event) => {
         // A click on the backdrop lands on the <dialog> element itself.
         if (event.target === dialogRef.current) {
-          onCancel();
+          cancel();
         }
       }}
     >
@@ -71,7 +78,7 @@ export function ConfirmDialog({
           {message}
         </p>
         <div className={styles.actions}>
-          <Button variant="secondary" autoFocus onClick={onCancel}>
+          <Button variant="secondary" disabled={loading} onClick={cancel}>
             {cancelLabel}
           </Button>
           <Button variant="danger" loading={loading} onClick={onConfirm}>

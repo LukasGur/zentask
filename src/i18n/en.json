@@ -6,7 +6,7 @@
 
   "nav.home": "Zentask, go to your tasks",
   "nav.back": "Back to tasks",
-  "nav.userMenu": "Account menu",
+  "nav.userMenu": "{{name}}, account menu",
   "nav.logout": "Log out",
 
   "auth.login.pageTitle": "Log in",
@@ -78,6 +78,7 @@
   "error.invalidCredentials": "Wrong username or password.",
   "error.tooManyAttempts": "Too many failed attempts. Wait a minute and try again.",
   "error.unauthenticated": "Your session has ended. Please log in again.",
+  "error.sessionChanged": "Somebody else logged in on this device. Nothing was saved.",
   "error.notFound": "This task no longer exists.",
   "error.validation": "Some fields need your attention."
 }

@@ -17,7 +17,7 @@ function App() {
       <Helmet
         titleTemplate={`%s - ${t('app.title')}`}
         defaultTitle={t('app.title')}
-        htmlAttributes={{lang: i18n.language}}
+        htmlAttributes={{lang: i18n.resolvedLanguage}}
       >
         <meta name="description" content={t('app.description')} />
       </Helmet>

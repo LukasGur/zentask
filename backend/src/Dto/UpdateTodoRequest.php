@@ -16,11 +16,13 @@ final readonly class UpdateTodoRequest
     public function __construct(
         #[Assert\Sequentially([
             new Assert\NotBlank(message: 'Enter a task name.', allowNull: true, normalizer: 'trim'),
-            new Assert\Length(max: CreateTodoRequest::TITLE_MAX_LENGTH, maxMessage: 'Use at most {{ limit }} characters.'),
+            new Assert\Length(max: CreateTodoRequest::TITLE_MAX_LENGTH, normalizer: 'trim', maxMessage: 'Use at most {{ limit }} characters.'),
+            new Assert\Regex(CreateTodoRequest::NUL_BYTE, message: 'Remove the invalid character.', match: false),
         ])]
         public ?string $title = null,
 
         #[Assert\Length(max: CreateTodoRequest::DESCRIPTION_MAX_LENGTH, maxMessage: 'Use at most {{ limit }} characters.')]
+        #[Assert\Regex(CreateTodoRequest::NUL_BYTE, message: 'Remove the invalid character.', match: false)]
         public ?string $description = null,
 
         public ?bool $completed = null,

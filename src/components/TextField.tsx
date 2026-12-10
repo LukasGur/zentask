@@ -72,9 +72,15 @@ export function TextField(props: SingleLineProps | MultilineProps) {
   );
 }
 
-function omitOwnProps<Props extends CommonProps & {multiline?: boolean}>(props: Props) {
-  const {label, required, error, adornment, multiline, ...rest} = props;
-  void [label, required, error, adornment, multiline];
+const OWN_PROPS = ['label', 'required', 'error', 'adornment', 'multiline'] as const;
 
-  return rest;
+/** The props that go to the native element: everything except the ones this component consumes. */
+function omitOwnProps<Props extends object>(props: Props) {
+  const rest = {...props} as Record<string, unknown>;
+
+  for (const name of OWN_PROPS) {
+    delete rest[name];
+  }
+
+  return rest as Omit<Props, (typeof OWN_PROPS)[number]>;
 }

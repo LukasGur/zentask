@@ -44,7 +44,7 @@ final class TodoKeyFormatterTest extends TestCase
     {
         yield 'empty prefix' => ['', 5];
         yield 'lower-case prefix' => ['zen', 5];
-        yield 'prefix starting with a digit' => ['1ZEN', 5];
+        yield 'prefix with a digit' => ['ZEN2', 5];
         yield 'prefix with a separator' => ['ZEN-', 5];
         yield 'zero digits' => ['ZEN', 0];
         yield 'too many digits' => ['ZEN', 13];

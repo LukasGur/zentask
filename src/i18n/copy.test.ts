@@ -39,6 +39,12 @@ describe('UI copy', () => {
       source.matchAll(/'((?:app|nav|auth|field|validation|todos|todo|toast|error)\.[A-Za-z.]+)'/g)
     ).map((match) => match[1]);
 
+    // Keys built from a mode, for example t(`auth.${mode}.title`).
+    const modes: Record<string, string[]> = {auth: ['login', 'register'], todo: ['new', 'edit']};
+    for (const [, area, name] of source.matchAll(/`(auth|todo)\.\$\{mode\}\.([A-Za-z.]+)`/g)) {
+      usedKeys.push(...modes[area].map((mode) => `${area}.${mode}.${name}`));
+    }
+
     expect(usedKeys.length).toBeGreaterThan(20);
     expect(usedKeys.filter((key) => !(key in copy))).toEqual([]);
   });

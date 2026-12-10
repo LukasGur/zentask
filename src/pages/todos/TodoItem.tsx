@@ -1,4 +1,4 @@
-import {useEffect, useRef, useState} from 'react';
+import {useEffect, useRef} from 'react';
 import {useTranslation} from 'react-i18next';
 import {Link, useNavigate} from 'react-router';
 import type {Todo} from '../../api/api';
@@ -8,17 +8,18 @@ import {Icon} from '../../components/Icon';
 import iconButtonStyles from '../../components/IconButton.module.css';
 import {Menu} from '../../components/Menu';
 import {useToggleCompleted} from '../../hooks/useToggleCompleted';
-import {DeleteTodoDialog} from './DeleteTodoDialog';
 import styles from './TodoItem.module.css';
 
 type TodoItemProps = {
   todo: Todo;
   /**
    * A toggled todo moves to the other section, so React builds a new row and
-   * the keyboard focus would be lost. The list tells the new row to take it.
+   * the keyboard focus would be lost. The new row asks the list once, when it
+   * appears, whether it is the one that should take the focus.
    */
-  focusOnMount: boolean;
-  onToggle: () => void;
+  takesFocus: (key: string) => boolean;
+  onToggle: (key: string) => void;
+  onDelete: (todo: Todo) => void;
 };
 
 /**
@@ -27,21 +28,23 @@ type TodoItemProps = {
  * clickable without nesting buttons inside a link. The checkbox and the menu
  * sit above that area.
  */
-export function TodoItem({todo, focusOnMount, onToggle}: TodoItemProps) {
+export function TodoItem({todo, takesFocus, onToggle, onDelete}: TodoItemProps) {
   const {t} = useTranslation();
   const navigate = useNavigate();
   const toggle = useToggleCompleted(todo);
-  const [confirmingDelete, setConfirmingDelete] = useState(false);
   const checkboxRef = useRef<HTMLInputElement>(null);
+  const isNewRow = useRef(true);
 
   useEffect(() => {
-    if (focusOnMount) {
+    // Only the row that just appeared may ask, not the old one on its last render.
+    if (isNewRow.current && takesFocus(todo.key)) {
       checkboxRef.current?.focus();
     }
-  }, [focusOnMount]);
+    isNewRow.current = false;
+  }, [takesFocus, todo.key]);
 
   const toggleCompleted = () => {
-    onToggle();
+    onToggle(todo.key);
     return toggle();
   };
 
@@ -78,14 +81,8 @@ export function TodoItem({todo, focusOnMount, onToggle}: TodoItemProps) {
             onSelect: toggleCompleted,
           },
           {label: t('todo.edit'), onSelect: () => navigate(`/todos/${todo.key}/edit`)},
-          {label: t('todo.delete'), onSelect: () => setConfirmingDelete(true), danger: true},
+          {label: t('todo.delete'), onSelect: () => onDelete(todo), danger: true},
         ]}
-      />
-
-      <DeleteTodoDialog
-        todo={todo}
-        open={confirmingDelete}
-        onClose={() => setConfirmingDelete(false)}
       />
     </li>
   );

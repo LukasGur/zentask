@@ -16,7 +16,7 @@ type Appearance = {
   children: ReactNode;
 };
 
-function className({variant = 'primary', block}: Appearance, extra?: string) {
+function className(variant: Variant = 'primary', block?: boolean, extra?: string) {
   return cx(styles.button, styles[variant], block && styles.block, extra);
 }
 
@@ -31,9 +31,18 @@ export function Button({variant, icon, block, loading, children, ...props}: Butt
     <button
       type="button"
       {...props}
-      className={className({variant, block, children}, props.className)}
-      disabled={props.disabled || loading}
+      className={className(variant, block, props.className)}
+      // Not `disabled`: a disabled button drops the keyboard focus, and the user
+      // would be thrown to the top of the page after every submit.
+      aria-disabled={loading || undefined}
       aria-busy={loading || undefined}
+      onClick={(event) => {
+        if (loading) {
+          event.preventDefault(); // also stops a submit button from submitting again
+          return;
+        }
+        props.onClick?.(event);
+      }}
     >
       {children}
       {loading ? <Spinner /> : icon && <Icon name={icon} />}
@@ -44,7 +53,7 @@ export function Button({variant, icon, block, loading, children, ...props}: Butt
 /** A link that looks like a button, for actions that only navigate. */
 export function ButtonLink({variant, icon, block, children, ...props}: Appearance & LinkProps) {
   return (
-    <Link {...props} className={className({variant, block, children}, props.className)}>
+    <Link {...props} className={className(variant, block, props.className)}>
       {children}
       {icon && <Icon name={icon} />}
     </Link>

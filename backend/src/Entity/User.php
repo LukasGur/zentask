@@ -87,6 +87,22 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     }
 
     /**
+     * What goes into the session file. The password hash is replaced by a short
+     * checksum of it: the hash itself never leaves the database, and a changed
+     * password still logs out the other sessions of the user.
+     *
+     * @return array<string, mixed>
+     */
+    public function __serialize(): array
+    {
+        /** @var array<string, mixed> $data */
+        $data = (array) $this;
+        $data["\0".self::class."\0password"] = hash('crc32c', $this->password);
+
+        return $data;
+    }
+
+    /**
      * Returns the next todo number of this user and remembers it.
      *
      * The caller must hold a row lock on this user, otherwise two concurrent

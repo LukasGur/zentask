@@ -50,7 +50,7 @@ final readonly class TodoController
     #[Route('', name: 'create', methods: ['POST'])]
     public function create(
         #[CurrentUser] User $user,
-        #[MapRequestPayload] CreateTodoRequest $payload,
+        #[MapRequestPayload(acceptFormat: 'json')] CreateTodoRequest $payload,
         TodoCreator $todoCreator,
         UrlGeneratorInterface $urlGenerator,
     ): JsonResponse {
@@ -71,7 +71,7 @@ final readonly class TodoController
     public function update(
         #[CurrentUser] User $user,
         string $key,
-        #[MapRequestPayload] UpdateTodoRequest $payload,
+        #[MapRequestPayload(acceptFormat: 'json')] UpdateTodoRequest $payload,
     ): JsonResponse {
         $todo = $this->findOr404($user, $key);
 

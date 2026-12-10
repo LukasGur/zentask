@@ -42,6 +42,10 @@ test('complete with the checkbox, reopen from the quick actions menu', async ({p
     section(page, 'Completed').getByRole('link', {name: 'Write the report'})
   ).toBeVisible();
   await expect(page.getByText('You are amazing!')).toBeVisible();
+  // The row moved to the other section. Its checkbox keeps the keyboard focus.
+  await expect(
+    page.getByRole('checkbox', {name: 'Mark Write the report as incomplete'})
+  ).toBeFocused();
 
   await page.getByRole('button', {name: 'Actions for Write the report'}).click();
   await page.getByRole('menuitem', {name: 'Mark as incomplete'}).click();
@@ -126,11 +130,14 @@ test('delete asks first, and a deleted key is never used again', async ({page}) 
 
   await dialog.getByRole('button', {name: 'Keep task'}).click();
   await expect(page.getByRole('link', {name: 'Second'})).toBeVisible();
+  await expect(page.getByRole('button', {name: 'Actions for Second'})).toBeFocused();
 
   await page.getByRole('button', {name: 'Actions for Second'}).click();
   await page.getByRole('menuitem', {name: 'Delete'}).click();
   await dialog.getByRole('button', {name: 'Delete task'}).click();
   await expect(page.getByRole('link', {name: 'Second'})).toHaveCount(0);
+  // The focused menu button left with the row. Keyboard focus must not fall back to the top of the page.
+  await expect(page.getByRole('heading', {level: 1})).toBeFocused();
 
   await createTask(page, 'Third');
   await expect(section(page, 'To-do').getByRole('listitem').last()).toContainText('ZEN00003');
@@ -146,6 +153,7 @@ test('delete from the detail returns to the list', async ({page}) => {
 
   await expect(page).toHaveURL('/');
   await expect(page.getByRole('link', {name: 'Short-lived'})).toHaveCount(0);
+  await expect(page.getByRole('main')).toBeFocused();
 });
 
 test('a user never sees the tasks of another user', async ({page, browser}) => {
@@ -202,4 +210,8 @@ test('a failed action is undone and reported', async ({page}) => {
     page.getByRole('alert').filter({hasText: 'We could not reach the server.'})
   ).toBeVisible();
   await expect(section(page, 'To-do').getByRole('link', {name: 'Cannot complete'})).toBeVisible();
+  // The row went to "Completed" and back. The keyboard user is still on its checkbox.
+  await expect(
+    page.getByRole('checkbox', {name: 'Mark Cannot complete as completed'})
+  ).toBeFocused();
 });

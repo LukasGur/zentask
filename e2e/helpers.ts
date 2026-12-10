@@ -56,3 +56,12 @@ export async function registerViaApi(request: APIRequestContext): Promise<string
 
   return username;
 }
+
+/** Logs an existing user in through the API only: a second browser of the same person. */
+export async function loginViaApi(request: APIRequestContext, username: string): Promise<void> {
+  const response = await request.post('/api/auth/login', {
+    headers: {'X-CSRF-Token': await csrfToken(request)},
+    data: {username, password: PASSWORD},
+  });
+  expect(response.status()).toBe(200);
+}

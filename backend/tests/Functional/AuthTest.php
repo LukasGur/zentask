@@ -81,7 +81,19 @@ final class AuthTest extends ApiTestCase
         self::assertProblem(401, 'unauthenticated', $this->api('GET', '/api/auth/me'));
     }
 
-    public function testLoginDoesNotRevealWhetherUsernameExists(): void
+    public function testLoginWithNonJsonBodyIsClientError(): void
+    {
+        $this->register();
+        $this->forgetSession();
+
+        $this->client->request('POST', '/api/auth/login', ['username' => 'Anette', 'password' => self::PASSWORD], server: [
+            'HTTP_X_CSRF_TOKEN' => $this->fetchCsrfToken(),
+        ]);
+
+        self::assertProblem(415, 'unsupported_media_type', $this->client->getResponse());
+    }
+
+    public function testWrongPasswordAndUnknownUserGetSameResponse(): void
     {
         $this->register('Anette');
         $this->forgetSession();

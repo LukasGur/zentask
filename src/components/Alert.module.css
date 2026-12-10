@@ -5,17 +5,9 @@
   justify-content: space-between;
   gap: 8px 16px;
   padding: 10px 12px;
-  border-radius: var(--radius-menu);
-  font-size: var(--font-size-text-small);
-}
-
-.error {
   border: 1px solid var(--color-border-danger);
+  border-radius: var(--radius-menu);
   background: rgba(227, 44, 30, 0.06);
   color: var(--color-text-danger);
-}
-
-.info {
-  background: rgba(15, 98, 254, 0.1);
-  color: var(--color-text-primary);
+  font-size: var(--font-size-text-small);
 }

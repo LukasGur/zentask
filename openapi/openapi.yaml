@@ -18,7 +18,12 @@ info:
 
     **Errors.** Every error is `application/problem+json` (RFC 9457) with two
     extra members: `code`, a stable machine-readable name, and `violations`,
-    the list of invalid fields of a `422` response.
+    the list of invalid fields of a `422` response. Besides the responses
+    listed for each operation, any path can answer `405` for a wrong method
+    and `500` for a server fault, in the same format.
+
+    **Request bodies.** JSON only (`Content-Type: application/json`), anything
+    else gives `415`. Unknown fields are ignored.
 
     **Ownership.** A user sees and changes only their own todos. A key that
     belongs to another user gives `404`, the same as a key that does not exist.
@@ -77,6 +82,8 @@ paths:
                 $ref: '#/components/schemas/User'
         '400':
           $ref: '#/components/responses/BadRequest'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
         '403':
           $ref: '#/components/responses/Forbidden'
         '422':
@@ -109,6 +116,8 @@ paths:
                 $ref: '#/components/schemas/User'
         '400':
           $ref: '#/components/responses/BadRequest'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
         '401':
           description: 'Wrong username or password (`code: invalid_credentials`).'
           content:
@@ -201,6 +210,8 @@ paths:
                 $ref: '#/components/schemas/Todo'
         '400':
           $ref: '#/components/responses/BadRequest'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
         '401':
           $ref: '#/components/responses/Unauthenticated'
         '403':
@@ -250,6 +261,8 @@ paths:
                 $ref: '#/components/schemas/Todo'
         '400':
           $ref: '#/components/responses/BadRequest'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
         '401':
           $ref: '#/components/responses/Unauthenticated'
         '403':
@@ -299,7 +312,13 @@ components:
 
   responses:
     BadRequest:
-      description: 'The body is not valid JSON or has the wrong content type (`code: bad_request`).'
+      description: 'The body is not valid JSON (`code: bad_request`).'
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    UnsupportedMediaType:
+      description: 'The body is not sent as `application/json` (`code: unsupported_media_type`).'
       content:
         application/problem+json:
           schema:
@@ -430,17 +449,21 @@ components:
 
     UpdateTodoRequest:
       type: object
+      description: A field that is missing or `null` keeps its current value.
       properties:
         title:
           type: string
+          nullable: true
           minLength: 1
           maxLength: 255
         description:
           type: string
+          nullable: true
           maxLength: 5000
           description: An empty string removes the description.
         completed:
           type: boolean
+          nullable: true
 
     Problem:
       type: object
@@ -461,6 +484,7 @@ components:
           enum:
             - validation_failed
             - bad_request
+            - unsupported_media_type
             - unauthenticated
             - invalid_credentials
             - too_many_attempts

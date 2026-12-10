@@ -16,6 +16,7 @@ use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Attribute\MapRequestPayload;
+use Symfony\Component\HttpKernel\Exception\UnsupportedMediaTypeHttpException;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Csrf\CsrfTokenManagerInterface;
@@ -39,7 +40,7 @@ final class AuthController
 
     #[Route('/register', name: 'register', methods: ['POST'])]
     public function register(
-        #[MapRequestPayload] RegisterRequest $payload,
+        #[MapRequestPayload(acceptFormat: 'json')] RegisterRequest $payload,
         UserRepository $users,
         UserPasswordHasherInterface $passwordHasher,
         EntityManagerInterface $entityManager,
@@ -68,12 +69,13 @@ final class AuthController
 
     /**
      * The "json_login" authenticator of the firewall answers this route before
-     * the controller runs. See config/packages/security.yaml.
+     * the controller runs (see config/packages/security.yaml). The request only
+     * gets here when its body is not JSON, which the authenticator ignores.
      */
     #[Route('/login', name: 'login', methods: ['POST'])]
     public function login(): never
     {
-        throw new \LogicException('The security firewall must handle this route.');
+        throw new UnsupportedMediaTypeHttpException('Send the credentials as JSON with the Content-Type "application/json".');
     }
 
     /** Handled by the firewall too ("logout" in security.yaml). The route only fixes the path and the method. */

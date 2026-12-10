@@ -2,10 +2,10 @@ import type {ReactNode} from 'react';
 import {useTranslation} from 'react-i18next';
 import {useParams} from 'react-router';
 import {useGetTodoQuery, type Todo} from '../../api/api';
-import {getErrorMessageKey, isNotFound} from '../../api/errors';
-import {Alert} from '../../components/Alert';
-import {Button, ButtonLink} from '../../components/Button';
+import {isNotFound} from '../../api/errors';
+import {ButtonLink} from '../../components/Button';
 import {Card} from '../../components/Card';
+import {RetryAlert} from '../../components/RetryAlert';
 import {Skeleton} from '../../components/Skeleton';
 import styles from './todoPage.module.css';
 
@@ -41,15 +41,7 @@ export function LoadedTodo({children}: {children: (todo: Todo) => ReactNode}) {
   if (error) {
     return (
       <Card>
-        <Alert
-          action={
-            <Button variant="secondary" onClick={() => refetch()}>
-              {t('app.retry')}
-            </Button>
-          }
-        >
-          {t('todo.loadError')} {t(getErrorMessageKey(error))}
-        </Alert>
+        <RetryAlert message={t('todo.loadError')} error={error} onRetry={refetch} />
         <div className={styles.actions}>
           <ButtonLink to="/" variant="secondary">
             {t('todo.backToTasks')}

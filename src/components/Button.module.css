@@ -53,4 +53,5 @@
 
 .button[aria-busy='true'] {
   opacity: 0.75;
+  cursor: default;
 }
