@@ -1,0 +1,490 @@
+openapi: 3.0.3
+
+info:
+  title: Zentask API
+  version: 1.0.0
+  description: |
+    REST API of Zentask, a todo app.
+
+    **Authentication.** The API uses a session cookie (`zentask_session`,
+    `HttpOnly`, `SameSite=Lax`). Register or log in, and the browser sends the
+    cookie with every later request. There are no tokens to store on the client.
+
+    **CSRF protection.** Every `POST`, `PATCH` and `DELETE` request must carry
+    the header `X-CSRF-Token`. Get the token from `GET /api/auth/csrf-token`.
+    The token belongs to the session and changes after login, register and
+    logout, so fetch a new one after each of them. A missing or wrong token
+    gives `403` with `code: csrf_token_invalid`.
+
+    **Errors.** Every error is `application/problem+json` (RFC 9457) with two
+    extra members: `code`, a stable machine-readable name, and `violations`,
+    the list of invalid fields of a `422` response.
+
+    **Ownership.** A user sees and changes only their own todos. A key that
+    belongs to another user gives `404`, the same as a key that does not exist.
+
+servers:
+  - url: http://localhost:8080
+    description: docker compose up
+  - url: http://localhost:5173
+    description: Vite dev server (proxies /api to the backend)
+
+tags:
+  - name: Auth
+    description: Register, log in, log out, current user
+  - name: Todos
+    description: Todos of the logged-in user
+
+security:
+  - sessionCookie: []
+    csrfToken: []
+
+paths:
+  /api/auth/csrf-token:
+    get:
+      tags: [Auth]
+      operationId: getCsrfToken
+      summary: Get the CSRF token of the current session
+      description: Starts a session if the client has none yet.
+      security: []
+      responses:
+        '200':
+          description: The token to send in the `X-CSRF-Token` header.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CsrfToken'
+
+  /api/auth/register:
+    post:
+      tags: [Auth]
+      operationId: register
+      summary: Create an account and log in
+      security:
+        - csrfToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterRequest'
+      responses:
+        '201':
+          description: The account was created and the session is logged in.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          description: Invalid username or password, or the username is already taken.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+
+  /api/auth/login:
+    post:
+      tags: [Auth]
+      operationId: login
+      summary: Log in
+      description: The username is not case-sensitive.
+      security:
+        - csrfToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+      responses:
+        '200':
+          description: The session is logged in.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          description: 'Wrong username or password (`code: invalid_credentials`).'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          description: 'Too many failed attempts (`code: too_many_attempts`). Wait a minute.'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+
+  /api/auth/logout:
+    post:
+      tags: [Auth]
+      operationId: logout
+      summary: Log out
+      description: Invalidates the session. Works without a logged-in user too.
+      security:
+        - csrfToken: []
+      responses:
+        '204':
+          description: The session is logged out.
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/auth/me:
+    get:
+      tags: [Auth]
+      operationId: getCurrentUser
+      summary: Get the logged-in user
+      security:
+        - sessionCookie: []
+      responses:
+        '200':
+          description: The logged-in user.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+
+  /api/todos:
+    get:
+      tags: [Todos]
+      operationId: listTodos
+      summary: List all todos of the logged-in user
+      description: Ordered by key, oldest first.
+      security:
+        - sessionCookie: []
+      responses:
+        '200':
+          description: The todos.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TodoList'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+    post:
+      tags: [Todos]
+      operationId: createTodo
+      summary: Create a todo
+      description: |
+        The server gives the todo the next key of the user, for example
+        `ZEN00001`. Keys are sequential per user and never reused, also after a
+        todo is deleted.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateTodoRequest'
+      responses:
+        '201':
+          description: The created todo.
+          headers:
+            Location:
+              description: Path of the new todo.
+              schema:
+                type: string
+                example: /api/todos/ZEN00001
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Todo'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+
+  /api/todos/{key}:
+    parameters:
+      - $ref: '#/components/parameters/TodoKey'
+    get:
+      tags: [Todos]
+      operationId: getTodo
+      summary: Get one todo
+      security:
+        - sessionCookie: []
+      responses:
+        '200':
+          description: The todo.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Todo'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    patch:
+      tags: [Todos]
+      operationId: updateTodo
+      summary: Edit a todo, or mark it completed or incomplete
+      description: |
+        Send only the fields to change. A missing field keeps its value.
+        `{"completed": true}` completes the todo, `{"completed": false}` reopens it.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateTodoRequest'
+      responses:
+        '200':
+          description: The updated todo.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Todo'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+    delete:
+      tags: [Todos]
+      operationId: deleteTodo
+      summary: Delete a todo
+      description: The key of a deleted todo is never given to another todo.
+      responses:
+        '204':
+          description: The todo was deleted.
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+components:
+  securitySchemes:
+    sessionCookie:
+      type: apiKey
+      in: cookie
+      name: zentask_session
+      description: Session cookie set by register and login.
+    csrfToken:
+      type: apiKey
+      in: header
+      name: X-CSRF-Token
+      description: Token from `GET /api/auth/csrf-token`. Required on POST, PATCH and DELETE.
+
+  parameters:
+    TodoKey:
+      name: key
+      in: path
+      required: true
+      description: Key of the todo.
+      schema:
+        type: string
+        pattern: '^[A-Za-z0-9]{1,32}$'
+        example: ZEN00001
+
+  responses:
+    BadRequest:
+      description: 'The body is not valid JSON or has the wrong content type (`code: bad_request`).'
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    Unauthenticated:
+      description: 'Nobody is logged in (`code: unauthenticated`).'
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    Forbidden:
+      description: 'The CSRF token is missing or invalid (`code: csrf_token_invalid`).'
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    NotFound:
+      description: 'The user has no todo with this key (`code: not_found`).'
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    ValidationFailed:
+      description: 'A field is invalid (`code: validation_failed`). See `violations`.'
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+
+  schemas:
+    CsrfToken:
+      type: object
+      additionalProperties: false
+      required: [csrfToken]
+      properties:
+        csrfToken:
+          type: string
+
+    User:
+      type: object
+      additionalProperties: false
+      required: [username]
+      properties:
+        username:
+          type: string
+          description: The username as the user typed it at registration.
+          example: Anette
+
+    RegisterRequest:
+      type: object
+      required: [username, password]
+      properties:
+        username:
+          type: string
+          minLength: 3
+          maxLength: 32
+          pattern: '^[A-Za-z0-9._-]+$'
+          description: Unique, not case-sensitive.
+          example: Anette
+        password:
+          type: string
+          format: password
+          minLength: 8
+          maxLength: 128
+
+    LoginRequest:
+      type: object
+      required: [username, password]
+      properties:
+        username:
+          type: string
+          example: Anette
+        password:
+          type: string
+          format: password
+
+    Todo:
+      type: object
+      additionalProperties: false
+      required: [key, title, description, completed, completedAt, createdAt, updatedAt]
+      properties:
+        key:
+          type: string
+          description: Jira-like key, unique for the user. Prefix and digit count are backend configuration.
+          example: ZEN00001
+        title:
+          type: string
+          example: Meeting with the contributors
+        description:
+          type: string
+          nullable: true
+        completed:
+          type: boolean
+        completedAt:
+          type: string
+          format: date-time
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+
+    TodoList:
+      type: object
+      additionalProperties: false
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Todo'
+
+    CreateTodoRequest:
+      type: object
+      required: [title]
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 255
+          description: Must contain a character that is not whitespace.
+        description:
+          type: string
+          nullable: true
+          maxLength: 5000
+
+    UpdateTodoRequest:
+      type: object
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 255
+        description:
+          type: string
+          maxLength: 5000
+          description: An empty string removes the description.
+        completed:
+          type: boolean
+
+    Problem:
+      type: object
+      required: [type, title, status, code, detail]
+      properties:
+        type:
+          type: string
+          example: about:blank
+        title:
+          type: string
+          example: Unprocessable Content
+        status:
+          type: integer
+          example: 422
+        code:
+          type: string
+          description: Stable machine-readable name of the error.
+          enum:
+            - validation_failed
+            - bad_request
+            - unauthenticated
+            - invalid_credentials
+            - too_many_attempts
+            - csrf_token_invalid
+            - forbidden
+            - not_found
+            - method_not_allowed
+            - internal_error
+        detail:
+          type: string
+          description: Explanation for a person.
+        violations:
+          type: array
+          description: Invalid fields. Present on 422 responses.
+          items:
+            $ref: '#/components/schemas/Violation'
+
+    Violation:
+      type: object
+      required: [field, message]
+      properties:
+        field:
+          type: string
+          example: title
+        message:
+          type: string
+          example: Enter a task name.

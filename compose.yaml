@@ -1,0 +1,57 @@
+# Starts the backend and its database: docker compose up
+#
+#   API          http://localhost:8080/api
+#   API docs     http://localhost:8081      (Swagger UI over openapi/openapi.yaml)
+#   PostgreSQL   localhost:5432             (user, password and database: zentask)
+#
+# The credentials below are for local use only.
+
+name: zentask
+
+services:
+  db:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_USER: zentask
+      POSTGRES_PASSWORD: zentask
+      POSTGRES_DB: zentask
+    ports:
+      - '5432:5432'
+    volumes:
+      - db-data:/var/lib/postgresql
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U zentask -d zentask']
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  api:
+    build:
+      context: ./backend
+      target: prod
+    environment:
+      APP_ENV: prod
+      APP_SECRET: local-development-secret-not-for-production
+      DATABASE_URL: postgresql://zentask:zentask@db:5432/zentask?serverVersion=18&charset=utf8
+      # Format of the todo key (ZEN00001). See backend/config/services.yaml.
+      TODO_KEY_PREFIX: ${TODO_KEY_PREFIX:-ZEN}
+      TODO_KEY_DIGITS: ${TODO_KEY_DIGITS:-5}
+    ports:
+      - '8080:8080'
+    depends_on:
+      db:
+        condition: service_healthy
+
+  docs:
+    image: swaggerapi/swagger-ui:v5.20.1
+    environment:
+      SWAGGER_JSON: /spec/openapi.yaml
+      # Read-only docs: the API uses a same-site session cookie, so "Try it out" from another port cannot log in.
+      SUPPORTED_SUBMIT_METHODS: '[]'
+    ports:
+      - '8081:8080'
+    volumes:
+      - ./openapi/openapi.yaml:/spec/openapi.yaml:ro
+
+volumes:
+  db-data:

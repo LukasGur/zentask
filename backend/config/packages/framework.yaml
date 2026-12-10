@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../schema.json
+# see https://symfony.com/doc/current/reference/configuration/framework.html
+framework:
+    secret: '%env(APP_SECRET)%'
+
+    # The session is the only credential of a logged-in browser.
+    # HttpOnly: JavaScript cannot read the cookie, so an XSS bug cannot steal it.
+    # SameSite=Lax: the browser does not send it on cross-site POST/PATCH/DELETE.
+    # Secure "auto": only over HTTPS when the request itself is HTTPS (plain HTTP works on localhost).
+    session:
+        isolate_attributes: true
+        name: zentask_session
+        cookie_httponly: true
+        cookie_samesite: lax
+        cookie_secure: auto
+        cookie_lifetime: 1209600 # 14 days
+        gc_maxlifetime: 1209600
+
+    # Session-bound CSRF tokens. Checked by App\Security\CsrfProtectionListener.
+    csrf_protection: true
+
+when@test:
+    framework:
+        test: true

@@ -1,0 +1,19 @@
+# Development overlay: the backend source is mounted into the container, so a
+# change in backend/ is live without a rebuild, and dev tools (PHPUnit, PHPStan)
+# are installed.
+#
+#   docker compose -f compose.yaml -f compose.dev.yaml up
+#
+# The Makefile wraps the common commands.
+
+services:
+  api:
+    build:
+      target: dev
+    environment:
+      APP_ENV: dev
+      # The API tests compare every response with the OpenAPI document.
+      OPENAPI_SPEC: /openapi/openapi.yaml
+    volumes:
+      - ./backend:/app
+      - ./openapi:/openapi:ro
