@@ -63,17 +63,33 @@ abstract class ApiTestCase extends WebTestCase
     {
         $this->client->request('GET', '/api/auth/csrf-token');
 
-        return $this->json()['csrfToken'];
+        $token = $this->json()['csrfToken'] ?? null;
+        self::assertIsString($token);
+
+        return $token;
     }
 
     /**
-     * @return array<string, mixed>
+     * @return array<mixed>
      */
     protected function json(): array
     {
         $content = (string) $this->client->getResponse()->getContent();
 
-        return json_decode($content, true, flags: \JSON_THROW_ON_ERROR);
+        return self::decodeObject($content);
+    }
+
+    /**
+     * One field of every todo of the last list response, for example all titles.
+     *
+     * @return list<mixed>
+     */
+    protected function listed(string $field): array
+    {
+        $items = $this->json()['items'] ?? null;
+        self::assertIsArray($items);
+
+        return array_column($items, $field);
     }
 
     protected function register(string $username = 'Anette'): void
@@ -94,7 +110,7 @@ abstract class ApiTestCase extends WebTestCase
     }
 
     /**
-     * @return array<string, mixed>
+     * @return array<mixed>
      */
     protected function createTodo(string $title = 'Write tests', ?string $description = null): array
     {
@@ -108,17 +124,31 @@ abstract class ApiTestCase extends WebTestCase
     {
         self::assertSame($status, $response->getStatusCode());
         self::assertSame('application/problem+json', $response->headers->get('Content-Type'));
-        $body = json_decode((string) $response->getContent(), true, flags: \JSON_THROW_ON_ERROR);
-        self::assertSame($code, $body['code']);
-        self::assertSame($status, $body['status']);
+        $body = self::decodeObject((string) $response->getContent());
+        self::assertSame($code, $body['code'] ?? null);
+        self::assertSame($status, $body['status'] ?? null);
     }
 
     /**
-     * @return array<string, string> field => message
+     * @return array<mixed>
+     */
+    private static function decodeObject(string $json): array
+    {
+        $data = json_decode($json, true, flags: \JSON_THROW_ON_ERROR);
+        self::assertIsArray($data);
+
+        return $data;
+    }
+
+    /**
+     * @return array<mixed> field => message
      */
     protected function violations(): array
     {
-        return array_column($this->json()['violations'] ?? [], 'message', 'field');
+        $violations = $this->json()['violations'] ?? [];
+        self::assertIsArray($violations);
+
+        return array_column($violations, 'message', 'field');
     }
 
     private function assertResponseMatchesOpenApi(string $method): void
@@ -128,12 +158,16 @@ abstract class ApiTestCase extends WebTestCase
         if (null === $routeName) {
             return; // No route matched (404 for an unknown URL): nothing documented to compare with.
         }
+        self::assertIsString($routeName);
 
         $route = static::getContainer()->get('router')->getRouteCollection()->get($routeName);
         self::assertNotNull($route);
 
+        $contract = $_SERVER['OPENAPI_SPEC'] ?? \dirname(__DIR__, 3).'/openapi/openapi.yaml';
+        self::assertIsString($contract);
+
         self::$responseValidator ??= (new ValidatorBuilder())
-            ->fromYamlFile($_SERVER['OPENAPI_SPEC'] ?? \dirname(__DIR__, 3).'/openapi/openapi.yaml')
+            ->fromYamlFile($contract)
             ->getResponseValidator();
 
         $psr17 = new Psr17Factory();

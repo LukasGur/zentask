@@ -117,6 +117,21 @@ final class AuthTest extends ApiTestCase
         self::assertProblem(429, 'too_many_attempts', $this->login());
     }
 
+    public function testRegistrationIsLimitedPerAddress(): void
+    {
+        // The limit of the test environment is 5 per hour, see config/packages/rate_limiter.yaml.
+        foreach (['One', 'Two', 'Three', 'Four', 'Five'] as $username) {
+            $this->forgetSession();
+            $this->register($username);
+        }
+
+        $this->forgetSession();
+        $response = $this->api('POST', '/api/auth/register', ['username' => 'Six', 'password' => self::PASSWORD]);
+
+        self::assertProblem(429, 'too_many_attempts', $response);
+        self::assertTrue($response->headers->has('Retry-After'));
+    }
+
     public function testLoginChangesSessionId(): void
     {
         $this->register();

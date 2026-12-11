@@ -36,6 +36,8 @@ function TodoForm({todo}: {todo?: Todo}) {
   const [updateTodo, updateState] = useUpdateTodoMutation();
   const isSaving = createState.isLoading || updateState.isLoading;
   const mode = todo ? 'edit' : 'new';
+  // An edit starts from one task and ends on it: saved, discarded or left by the back arrow.
+  const exitTo = todo ? `/todos/${todo.key}` : '/';
 
   const [title, setTitle] = useState(todo?.title ?? '');
   const [description, setDescription] = useState(todo?.description ?? '');
@@ -54,7 +56,7 @@ function TodoForm({todo}: {todo?: Todo}) {
       } else {
         await createTodo({title, description}).unwrap();
       }
-      navigate('/');
+      navigate(exitTo);
     } catch (error) {
       errors.showRequestError(error);
     }
@@ -67,7 +69,12 @@ function TodoForm({todo}: {todo?: Todo}) {
       </Helmet>
 
       <div className={styles.head}>
-        <IconLink to="/" icon="backwards" label={t('nav.back')} variant="filled" />
+        <IconLink
+          to={exitTo}
+          icon="backwards"
+          label={t(todo ? 'nav.backToTask' : 'nav.back')}
+          variant="filled"
+        />
         <h1 className={styles.title}>{todo ? todo.title : t('todo.new.title')}</h1>
         {todo && <span className={styles.key}>{todo.key}</span>}
       </div>
@@ -98,7 +105,7 @@ function TodoForm({todo}: {todo?: Todo}) {
           onChange={(event) => setDescription(event.target.value)}
         />
         <div className={styles.formActions}>
-          <ButtonLink to="/" variant="secondary">
+          <ButtonLink to={exitTo} variant="secondary">
             {t(`todo.${mode}.cancel`)}
           </ButtonLink>
           <Button type="submit" icon="forward" loading={isSaving}>

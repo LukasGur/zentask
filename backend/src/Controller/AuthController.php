@@ -14,10 +14,12 @@ use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\HttpFoundation\JsonResponse;
+use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Attribute\MapRequestPayload;
 use Symfony\Component\HttpKernel\Exception\UnsupportedMediaTypeHttpException;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
+use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Csrf\CsrfTokenManagerInterface;
 use Symfony\Component\Security\Http\Attribute\CurrentUser;
@@ -45,7 +47,21 @@ final class AuthController
         UserPasswordHasherInterface $passwordHasher,
         EntityManagerInterface $entityManager,
         Security $security,
+        Request $request,
+        RateLimiterFactoryInterface $registrationLimiter,
     ): JsonResponse {
+        $limit = $registrationLimiter->create($request->getClientIp())->consume();
+        if (!$limit->isAccepted()) {
+            $response = Problem::response(
+                Response::HTTP_TOO_MANY_REQUESTS,
+                Problem::TOO_MANY_ATTEMPTS,
+                'Too many registrations from this address. Try again later.',
+            );
+            $response->headers->set('Retry-After', (string) max(1, $limit->getRetryAfter()->getTimestamp() - time()));
+
+            return $response;
+        }
+
         if (null !== $users->loadUserByIdentifier($payload->username)) {
             return Problem::validationFailed('username', self::USERNAME_TAKEN);
         }

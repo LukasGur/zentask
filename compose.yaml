@@ -38,6 +38,9 @@ services:
       # Format of the todo key (ZEN00001). See backend/config/services.yaml.
       TODO_KEY_PREFIX: ${TODO_KEY_PREFIX:-ZEN}
       TODO_KEY_DIGITS: ${TODO_KEY_DIGITS:-5}
+      # Registrations per hour from one address. High here, because every Playwright test
+      # registers its own user. The production default is in backend/.env.
+      REGISTRATION_LIMIT_PER_HOUR: ${REGISTRATION_LIMIT_PER_HOUR:-1000}
     ports:
       - '${API_PORT:-8080}:8080'
     depends_on:

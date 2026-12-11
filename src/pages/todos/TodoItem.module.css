@@ -21,7 +21,7 @@
 /* In the middle of the row. The negative margins keep a one-line row as low as before. */
 .menu {
   align-self: center;
-  margin: -6px -6px -6px 0;
+  margin: -6px 0;
 }
 
 .item > .raised:first-child {

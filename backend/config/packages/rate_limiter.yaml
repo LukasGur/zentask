@@ -1,0 +1,17 @@
+# yaml-language-server: $schema=../schema.json
+framework:
+    rate_limiter:
+        # POST /api/auth/register, counted per client address (see AuthController::register).
+        # Stops a script from creating accounts in bulk and from testing which usernames exist.
+        # The login has its own limit: "login_throttling" in security.yaml.
+        registration:
+            policy: sliding_window
+            limit: '%env(int:REGISTRATION_LIMIT_PER_HOUR)%'
+            interval: '1 hour'
+
+when@test:
+    framework:
+        rate_limiter:
+            registration:
+                # Low, so the test of the limit stays short. Every test starts with an empty counter.
+                limit: 5

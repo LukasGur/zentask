@@ -98,12 +98,14 @@ test('edit a task from its detail', async ({page}) => {
   await page.getByLabel('Description (Optional)').fill('');
   await page.getByRole('button', {name: 'Save changes'}).click();
 
-  await expect(page).toHaveURL('/');
+  // Saving returns to the task, where the result is visible.
+  await expect(page).toHaveURL('/todos/ZEN00001');
+  await expect(page.getByRole('heading', {name: 'New name'})).toBeVisible();
+  await expect(page.getByText('No description.')).toBeVisible();
+
+  await page.getByRole('link', {name: 'Back to tasks'}).click();
   await expect(page.getByRole('link', {name: 'New name'})).toBeVisible();
   await expect(page.getByText('Old description')).toHaveCount(0);
-
-  await page.getByRole('link', {name: 'New name'}).click();
-  await expect(page.getByText('No description.')).toBeVisible();
 });
 
 test('discarding an edit changes nothing', async ({page}) => {
@@ -115,7 +117,13 @@ test('discarding an edit changes nothing', async ({page}) => {
   await page.getByLabel('Task name').fill('Changed my mind');
   await page.getByRole('link', {name: 'Discard changes'}).click();
 
-  await expect(page.getByRole('link', {name: 'Stay the same'})).toBeVisible();
+  await expect(page).toHaveURL('/todos/ZEN00001');
+  await expect(page.getByRole('heading', {name: 'Stay the same'})).toBeVisible();
+
+  // The back arrow of the edit form leads to the task too, not to the list.
+  await page.getByRole('link', {name: 'Edit'}).click();
+  await page.getByRole('link', {name: 'Back to the task'}).click();
+  await expect(page).toHaveURL('/todos/ZEN00001');
 });
 
 test('delete asks first, and a deleted key is never used again', async ({page}) => {

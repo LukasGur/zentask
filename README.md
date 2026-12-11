@@ -45,7 +45,7 @@ npm run test:e2e          # Playwright against the running stack (needs docker c
 | Suite      | Tests | What it covers                                                                                 |
 | ---------- | ----- | ---------------------------------------------------------------------------------------------- |
 | Jest       | 66    | utilities (tokens to CSS variables, validation, error mapping…), components, UI copy rules     |
-| PHPUnit    | 59    | auth, CSRF, ownership, key generation, validation, every response checked against the contract |
+| PHPUnit    | 60    | auth, CSRF, ownership, key generation, validation, every response checked against the contract |
 | Playwright | 27    | whole user flows in a browser, keyboard focus, real cookie flags, 25 parallel creates          |
 
 The first Playwright run needs a browser: `npx playwright install chromium`. GitHub Actions runs all three suites on every push, including a clean `docker compose up`.
@@ -88,7 +88,7 @@ I considered `UPDATE users SET last_todo_number = last_todo_number + 1 … RETUR
 
 - A server-side session with an `HttpOnly`, `SameSite=Lax` cookie. Nothing is stored in `localStorage`. The frontend learns who is logged in from `GET /api/auth/me`.
 - Symfony's `json_login` authenticator handles login: it regenerates the session ID (no session fixation) and gives me login throttling (5 failed attempts per minute) for one line of configuration.
-- Wrong password and unknown user give the same answer, so login does not reveal which usernames exist. Register does say that a username is taken, as a register form has to.
+- Wrong password and unknown user give the same answer, so login does not reveal which usernames exist. Register does say that a username is taken, as a register form has to, so it is limited per client address: 20 registrations per hour by default (`REGISTRATION_LIMIT_PER_HOUR`). `compose.yaml` raises the limit for the local stack, because every Playwright test registers its own user. Behind a reverse proxy the limit needs Symfony's `trusted_proxies`, otherwise every visitor shares the proxy's address.
 - The password hash is not written into the session, only a checksum of it that Symfony uses to end sessions after a password change.
 - **CSRF**: every `POST`, `PATCH` and `DELETE` must carry the session's token in the `X-CSRF-Token` header ([`CsrfProtectionListener`](./backend/src/Security/CsrfProtectionListener.php)). Login, register and logout are protected too. The frontend fetches the token together with "who is logged in" and keeps it in memory ([`src/api/api.ts`](./src/api/api.ts)). When the server refuses it, the app asks who is logged in now: the same user means a stale token and one retry, nobody (the session expired or another tab logged out) means the login page, and another user (somebody logged in from another tab) means the request is dropped and the app switches to that user instead of changing their data.
 - The browser talks only to `localhost:5173`. Vite proxies `/api` to the backend, so the cookie is same-origin and the API needs no CORS configuration at all.
@@ -116,6 +116,8 @@ Todos are addressed by key (`/api/todos/ZEN00001`) and keys are per user, so eve
 - **Delete asks for confirmation.** The prototype deletes at once. A delete cannot be undone and the key is gone for good.
 - **Log out** is in a menu on the user name. The prototype has no way to log out.
 - **The list shows two lines of the description**, the detail shows all of it ("the detail shows the todo in full length").
+- **An edit ends on the task**, not on the list: save, discard and the back arrow all return to the detail the user edited.
+- **Icon buttons are 40 px** instead of 28 px (the row menu, the back arrow), so they are easier to hit. The icons keep their size.
 - **Register validates** username and password format. The prototype only checks that the fields are filled.
 - **The avatar** uses the dark blue token instead of the brown gradient, which is not in the tokens.
 
@@ -165,4 +167,4 @@ compose.dev.yaml         development overlay (source mounted, dev tools)
 
 - Sessions in the database or Redis instead of files, so the API container can be replaced without logging users out.
 - Pagination and filtering of the list (the response shape is ready for it).
-- A rate limit on register, and password strength rules beyond length.
+- Password strength rules beyond length.

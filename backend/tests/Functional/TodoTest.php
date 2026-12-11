@@ -60,12 +60,12 @@ final class TodoTest extends ApiTestCase
         $this->createTodo('Eddie only');
 
         $this->api('GET', '/api/todos');
-        self::assertSame(['Eddie only'], array_column($this->json()['items'], 'title'));
+        self::assertSame(['Eddie only'], $this->listed('title'));
 
         $this->forgetSession();
         $this->login('Anette');
         $this->api('GET', '/api/todos');
-        self::assertSame(['First', 'Second'], array_column($this->json()['items'], 'title'));
+        self::assertSame(['First', 'Second'], $this->listed('title'));
     }
 
     public function testUserCannotReadOrChangeTodoOfAnotherUser(): void
@@ -90,8 +90,8 @@ final class TodoTest extends ApiTestCase
         $this->forgetSession();
         $this->login('Anette');
         $this->api('GET', '/api/todos');
-        self::assertSame(['Private', 'Also private'], array_column($this->json()['items'], 'title'));
-        self::assertSame([false, false], array_column($this->json()['items'], 'completed'));
+        self::assertSame(['Private', 'Also private'], $this->listed('title'));
+        self::assertSame([false, false], $this->listed('completed'));
     }
 
     public function testGetReturnsOneTodo(): void
@@ -183,7 +183,9 @@ final class TodoTest extends ApiTestCase
         $this->api('POST', '/api/todos', ['title' => '  '.str_repeat('a', 255).'  ']);
 
         self::assertResponseStatusCodeSame(201);
-        self::assertSame(255, mb_strlen($this->json()['title']));
+        $title = $this->json()['title'];
+        self::assertIsString($title);
+        self::assertSame(255, mb_strlen($title));
     }
 
     public function testNulByteIsRejected(): void

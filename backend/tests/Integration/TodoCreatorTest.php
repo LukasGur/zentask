@@ -54,7 +54,7 @@ final class TodoCreatorTest extends KernelTestCase
         $this->todoCreator->create($user, 'Second', null);
 
         $connection = $this->entityManager->getConnection();
-        self::assertSame(2, (int) $connection->fetchOne('SELECT last_todo_number FROM users'));
+        self::assertSame(2, $connection->fetchOne('SELECT last_todo_number FROM users'));
         self::assertSame(
             [['number' => 1, 'todo_key' => 'ZEN00001'], ['number' => 2, 'todo_key' => 'ZEN00002']],
             $connection->fetchAllAssociative('SELECT number, todo_key FROM todos ORDER BY number'),
@@ -75,7 +75,7 @@ final class TodoCreatorTest extends KernelTestCase
         }
 
         self::assertTrue($insertFailed);
-        self::assertSame(1, (int) static::getContainer()->get(Connection::class)->fetchOne('SELECT last_todo_number FROM users'));
+        self::assertSame(1, static::getContainer()->get(Connection::class)->fetchOne('SELECT last_todo_number FROM users'));
     }
 
     private function createUser(): User

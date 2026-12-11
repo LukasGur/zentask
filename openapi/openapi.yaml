@@ -92,6 +92,12 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/Problem'
+        '429':
+          description: 'Too many registrations from one address (`code: too_many_attempts`). See the `Retry-After` header.'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
 
   /api/auth/login:
     post:
