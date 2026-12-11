@@ -2,8 +2,9 @@
   display: inline-grid;
   flex: none;
   place-items: center;
-  width: 28px;
-  height: 28px;
+  /* The icon stays small. The space around it is the click and touch area. */
+  width: 40px;
+  height: 40px;
   padding: 0;
   border: 0;
   background: none;

@@ -71,7 +71,7 @@ export function TodoItem({todo, takesFocus, onToggle, onDelete}: TodoItemProps) 
       </div>
 
       <Menu
-        className={styles.raised}
+        className={cx(styles.raised, styles.menu)}
         label={t('todo.actions', {title: todo.title})}
         triggerClassName={cx(iconButtonStyles.iconButton, iconButtonStyles.plain)}
         trigger={<Icon name="more" />}
