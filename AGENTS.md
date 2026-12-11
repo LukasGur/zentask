@@ -19,10 +19,12 @@ Zentask is a full-stack todo app, written as the solution of the Omnetic entry t
   - `src/Security` - CSRF check, login and logout responses
   - `src/Api` - JSON shapes and the error format
   - `tests/Functional` - API tests, every response is validated against the contract
+  - `tests/Integration`, `tests/Unit` - services against a real database, and pure classes
 - `src/` - React + TypeScript frontend source
   - `src/api` - RTK Query client, `schema.d.ts` is generated, never edit it by hand
   - `src/components` - the component system (Button, Checkbox, Card, TextField, Menu…)
   - `src/pages` - one folder per area: `auth`, `todos`
+  - `src/hooks` - shared behaviour of pages (form errors, focus after a navigation)
   - `src/utils` - pure functions, each with a Jest test next to it
   - `src/theme/tokens.ts` - design tokens (colors, typography)
   - `src/i18n/en.json` - every text the user sees
@@ -42,7 +44,7 @@ Zentask is a full-stack todo app, written as the solution of the Omnetic entry t
 - `npm run prettify` - format with Prettier (writes files)
 - `npm run typecheck` - TypeScript check, no emit
 - `npm run api:types` - regenerate `src/api/schema.d.ts` from the contract
-- `make backend-check` - php-cs-fixer, PHPStan (max level) and PHPUnit, all inside Docker
+- `make backend-check` - php-cs-fixer, PHPStan (max level, source and tests) and PHPUnit, all inside Docker
 - `make backend-cs-fix` - fix PHP code style
 - `make check` - every check of the repository
 
